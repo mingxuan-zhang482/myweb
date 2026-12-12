@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>三亚学院星光寄语</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #030712;
+      color: #e0f2fe;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    #canvas {
+      position: fixed; inset: 0;
+      width: 100%; height: 100%;
+      z-index: 1;
+    }
+    .screen {
+      position: fixed; inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      pointer-events: none;
+    }
+    .screen.active { pointer-events: auto; }
+    .hidden { opacity: 0; pointer-events: none !important; transition: opacity 0.5s; }
+    .visible { opacity: 1; transition: opacity 0.5s; }
+
+    /* Header */
+    .header {
+      text-align: center;
+      padding: 20px 16px 10px;
+      background: linear-gradient(to bottom, rgba(3,7,18,0.9), transparent);
+    }
+    .header .title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      background: linear-gradient(90deg, #fde68a, #7dd3fc, #c4b5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header .sub {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+
+    /* Write Screen */
+    #writeScreen .bottom {
+      margin-top: auto;
+      padding: 16px 20px 32px;
+      background: linear-gradient(to top, rgba(3,7,18,0.97) 70%, transparent);
+    }
+    .input-box {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(12px);
+    }
+    #wishInput {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #f1f5f9;
+      font-size: 16px;
+      resize: none;
+      height: 72px;
+      line-height: 1.5;
+    }
+    #wishInput::placeholder { color: #64748b; }
+    .send-btn {
+      width: 100%;
+      height: 52px;
+      border: none;
+      border-radius: 26px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8 50%, #fbbf24);
+      color: #0f172a;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.4);
+    }
+    .send-btn:active { transform: scale(0.97); }
+    .send-btn:disabled { opacity: 0.55; }
+
+    /* Galaxy / Pick Screen */
+    #galaxyScreen {
+      justify-content: space-between;
+    }
+    #galaxyScreen .bottom-bar {
+      padding: 12px 20px 28px;
+      background: linear-gradient(to top, rgba(3,7,18,0.95), transparent);
+      text-align: center;
+    }
+    .pick-tip {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+    .pick-tip strong { color: #7dd3fc; }
+    .action-btn {
+      display: inline-block;
+      padding: 12px 32px;
+      border-radius: 24px;
+      border: 1px solid rgba(125, 211, 252, 0.5);
+      background: rgba(15, 23, 42, 0.7);
+      color: #e0f2fe;
+      font-size: 15px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Message Modal */
+    #msgModal {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(3, 7, 18, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s;
+      padding: 24px;
+    }
+    #msgModal.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .msg-card {
+      width: 100%;
+      max-width: 340px;
+      background: linear-gradient(160deg, #0f172a, #1e1b4b);
+      border: 1px solid rgba(167, 139, 250, 0.4);
+      border-radius: 24px;
+      padding: 28px 24px 22px;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(129, 140, 248, 0.25);
+      transform: scale(0.9);
+      transition: transform 0.35s;
+    }
+    #msgModal.show .msg-card { transform: scale(1); }
+    .msg-card .star-icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+    }
+    .msg-card .label {
+      font-size: 12px;
+      color: #a78bfa;
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+    }
+    .msg-card .content {
+      font-size: 17px;
+      line-height: 1.7;
+      color: #f1f5f9;
+      min-height: 60px;
+    }
+    .msg-card .close-btn {
+      margin-top: 22px;
+      width: 100%;
+      height: 44px;
+      border: none;
+      border-radius: 22px;
+      background: linear-gradient(90deg, #6366f1, #38bdf8);
+      color: white;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      padding: 14px 28px;
+      border-radius: 16px;
+      font-size: 15px;
+      color: #e0f2fe;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s;
+      backdrop-filter: blur(10px);
+      text-align: center;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <!-- 写下心愿 -->
+  <div class="screen active visible" id="writeScreen">
+    <div class="header">
+      <div class="title">三亚学院星光寄语</div>
+      <div class="sub">写下心愿 · 化作星光 · 汇入银河</div>
+    </div>
+    <div class="bottom">
+      <div class="input-box">
+        <textarea id="wishInput" placeholder="写下你的心愿或想法..." maxlength="50"></textarea>
+      </div>
+      <button class="send-btn" id="sendBtn">化作星光</button>
+    </div>
+  </div>
+
+  <!-- 银河 + 摘星 -->
+  <div class="screen hidden" id="galaxyScreen">
+    <div class="header">
+      <div class="title">三亚学院星光寄语</div>
+      <div class="sub">点击星星 · 摘取一段寄语</div>
+    </div>
+    <div class="bottom-bar">
+      <div class="pick-tip">已有 <strong id="starCount">0</strong> 颗星光汇入银河</div>
+      <button class="action-btn" id="backBtn">再写一封心愿</button>
+    </div>
+  </div>
+
+  <!-- 寄语弹窗 -->
+  <div id="msgModal">
+    <div class="msg-card">
+      <div class="star-icon">✦</div>
+      <div class="label">星光寄语</div>
+      <div class="content" id="msgContent"></div>
+      <button class="close-btn" id="closeMsg">收下这份星光</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    // ========== 数据 ==========
+    const answers = [
+      "你值得被温柔以待，也值得自己发光。",
+      "此刻的犹豫，终将成为故事里最动人的章节。",
+      "星光不问赶路人，时光不负有心人。",
+      "你已经比自己想象中更勇敢。",
+      "答案就在你心里，只是有时需要一点星光来照亮。",
+      "慢慢来，比较快。你的节奏刚刚好。",
+      "三亚的风会记得你写下的每一个心愿。",
+      "不必急着成为谁，先好好成为自己。",
+      "有些路，走着走着就光明了。",
+      "你所期待的，正在向你靠近。",
+      "今天的努力，是明天星空里最亮的那颗。",
+      "允许自己偶尔停下，也是一种前进。",
+      "心之所向，素履以往。",
+      "你的存在本身，就是一种温柔的力量。",
+      "把烦恼交给风，把希望留给星。",
+      "一切都在最好的安排里，请相信。",
+      "你比昨天更接近想成为的自己。",
+      "星星会记得所有认真许过的愿。",
+      "这一刻的你，已经足够好了。",
+      "愿你被世界温柔以待，也温柔地对待自己。",
+      "所有的相遇都是久别重逢，包括与更好自己的重逢。",
+      "保持热爱，奔赴山海。",
+      "你写的心愿，银河已经收到了。",
+      "未来可期，你亦可期。",
+      "今晚的星空，有一颗是为你亮的。"
+    ];
+
+    // ========== Canvas ==========
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, dpr;
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ========== 状态 ==========
+    let mode = 'write'; // write | fly | galaxy
+    let stars = [];
+    let bgStars = [];
+    let flyStar = null;
+    let totalStars = 12; // 初始数量
+    let textAlpha = 0.25;
+
+    // 生成「三亚学院」点阵（简化）
+    function getCharTargets() {
+      const pts = [];
+      // 大致四个字的位置比例
+      const layout = [
+        // 三
+        [0.12,0.28],[0.18,0.28],[0.24,0.28],
+        [0.12,0.36],[0.18,0.36],[0.24,0.36],
+        [0.12,0.44],[0.18,0.44],[0.24,0.44],
+        // 亚
+        [0.32,0.26],[0.38,0.26],[0.44,0.26],
+        [0.32,0.33],[0.38,0.33],[0.44,0.33],
+        [0.35,0.39],[0.41,0.39],
+        [0.32,0.45],[0.38,0.45],[0.44,0.45],
+        // 学
+        [0.54,0.26],[0.60,0.26],[0.66,0.26],
+        [0.57,0.33],[0.63,0.33],
+        [0.54,0.39],[0.60,0.39],[0.66,0.39],
+        [0.57,0.45],[0.63,0.45],
+        // 院
+        [0.76,0.26],[0.82,0.26],[0.88,0.26],
+        [0.76,0.33],[0.82,0.33],[0.88,0.33],
+        [0.79,0.39],[0.85,0.39],
+        [0.76,0.45],[0.82,0.45],[0.88,0.45]
+      ];
+      layout.forEach(p => {
+        pts.push({
+          x: p[0] * W + (Math.random()-0.5)*18,
+          y: p[1] * H + (Math.random()-0.5)*14
+        });
+      });
+      return pts;
+    }
+
+    let charTargets = [];
+
+    // 背景小星
+    function initBgStars() {
+      bgStars = [];
+      for (let i = 0; i < 160; i++) {
+        bgStars.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: Math.random() * 1.3 + 0.2,
+          a: Math.random() * 0.5 + 0.15,
+          tw: Math.random() * Math.PI * 2,
+          sp: 0.01 + Math.random() * 0.02
+        });
+      }
+    }
+
+    // 初始银河星星
+    function initGalaxyStars() {
+      charTargets = getCharTargets();
+      stars = [];
+      for (let i = 0; i < totalStars; i++) {
+        const t = charTargets[i % charTargets.length];
+        stars.push({
+          x: Math.random() * W,
+          y: Math.random() * H * 0.8,
+          tx: t.x,
+          ty: t.y,
+          r: 2.5 + Math.random() * 3.5,
+          color: Math.random() > 0.5 ? '#fde68a' : '#93c5fd',
+          phase: Math.random() * Math.PI * 2,
+          arrived: Math.random() > 0.4,
+          vx: 0, vy: 0
+        });
+      }
+      updateTextAlpha();
+      document.getElementById('starCount').textContent = totalStars;
+    }
+
+    function updateTextAlpha() {
+      textAlpha = Math.min(0.92, 0.2 + totalStars * 0.015);
+    }
+
+    function showToast(msg, time = 2000) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), time);
+    }
+
+    // ========== 交互 ==========
+    const writeScreen = document.getElementById('writeScreen');
+    const galaxyScreen = document.getElementById('galaxyScreen');
+    const sendBtn = document.getElementById('sendBtn');
+    const wishInput = document.getElementById('wishInput');
+    const msgModal = document.getElementById('msgModal');
+    const msgContent = document.getElementById('msgContent');
+    const closeMsg = document.getElementById('closeMsg');
+    const backBtn = document.getElementById('backBtn');
+
+    sendBtn.addEventListener('click', () => {
+      const text = wishInput.value.trim();
+      if (!text) {
+        showToast('请先写下你的心愿');
+        return;
+      }
+      sendBtn.disabled = true;
+
+      // 创建飞向银河的星星
+      flyStar = {
+        x: W / 2,
+        y: H - 120,
+        tx: W * (0.3 + Math.random() * 0.4),
+        ty: H * (0.25 + Math.random() * 0.25),
+        r: 6,
+        progress: 0,
+        wish: text,
+        color: '#fde68a'
+      };
+      mode = 'fly';
+      writeScreen.classList.add('hidden');
+      writeScreen.classList.remove('visible');
+      showToast('你的心愿正在化作星光…', 1800);
+
+      setTimeout(() => {
+        // 加入银河
+        const t = charTargets[totalStars % charTargets.length];
+        stars.push({
+          x: flyStar.tx,
+          y: flyStar.ty,
+          tx: t.x,
+          ty: t.y,
+          r: 3 + Math.random() * 3,
+          color: flyStar.color,
+          phase: Math.random() * Math.PI * 2,
+          arrived: false,
+          vx: 0, vy: 0,
+          isNew: true
+        });
+        totalStars++;
+        updateTextAlpha();
+        document.getElementById('starCount').textContent = totalStars;
+        flyStar = null;
+        mode = 'galaxy';
+        galaxyScreen.classList.remove('hidden');
+        galaxyScreen.classList.add('visible');
+        showToast('星光已汇入银河，点击星星摘取寄语', 2500);
+        sendBtn.disabled = false;
+        wishInput.value = '';
+      }, 2200);
+    });
+
+    backBtn.addEventListener('click', () => {
+      mode = 'write';
+      galaxyScreen.classList.add('hidden');
+      galaxyScreen.classList.remove('visible');
+      writeScreen.classList.remove('hidden');
+      writeScreen.classList.add('visible');
+    });
+
+    // 点击摘星
+    canvas.addEventListener('click', (e) => {
+      if (mode !== 'galaxy') return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      // 找最近的星星
+      let nearest = null;
+      let minD = 36;
+      stars.forEach(s => {
+        const d = Math.hypot(s.x - x, s.y - y);
+        if (d < minD) {
+          minD = d;
+          nearest = s;
+        }
+      });
+
+      if (nearest) {
+        // 显示寄语
+        const msg = answers[Math.floor(Math.random() * answers.length)];
+        msgContent.textContent = msg;
+        msgModal.classList.add('show');
+        // 轻微闪烁反馈
+        nearest.flash = 1;
+      }
+    });
+
+    closeMsg.addEventListener('click', () => {
+      msgModal.classList.remove('show');
+    });
+
+    // ========== 绘制 ==========
+    function draw() {
+      // 背景
+      ctx.fillStyle = '#030712';
+      ctx.fillRect(0, 0, W, H);
+
+      // 径向微光
+      const g = ctx.createRadialGradient(W/2, H*0.35, 0, W/2, H*0.35, W*0.7);
+      g.addColorStop(0, 'rgba(30, 27, 75, 0.35)');
+      g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // 背景星
+      const t = performance.now();
+      bgStars.forEach(s => {
+        s.tw += s.sp;
+        const a = s.a * (0.55 + 0.45 * Math.sin(s.tw));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(226,232,240,${a})`;
+        ctx.fill();
+      });
+
+      // 银河文字（三亚学院）
+      if (mode === 'galaxy' || mode === 'fly') {
+        ctx.save();
+        ctx.font = `bold ${Math.min(W, H) * 0.105}px "Noto Serif CJK SC", "PingFang SC", serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = `rgba(196, 181, 253, ${textAlpha * 0.9})`;
+        ctx.shadowColor = '#818cf8';
+        ctx.shadowBlur = 20 + textAlpha * 25;
+        ctx.fillText('三亚学院', W/2, H*0.36);
+        ctx.restore();
+      }
+
+      // 更新并画星星
+      stars.forEach(s => {
+        if (!s.arrived) {
+          const dx = s.tx - s.x;
+          const dy = s.ty - s.y;
+          s.x += dx * 0.025;
+          s.y += dy * 0.025;
+          if (Math.hypot(dx, dy) < 3) s.arrived = true;
+        } else {
+          s.x += Math.sin(t*0.001 + s.phase) * 0.12;
+          s.y += Math.cos(t*0.0011 + s.phase) * 0.08;
+        }
+
+        // 光晕
+        const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 4);
+        glow.addColorStop(0, s.color + 'cc');
+        glow.addColorStop(0.4, s.color + '33');
+        glow.addColorStop(1, 'transparent');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * 4, 0, Math.PI*2);
+        ctx.fill();
+
+        // 星核
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * (s.flash ? 1.6 : 1), 0, Math.PI*2);
+        ctx.fillStyle = s.color;
+        ctx.fill();
+        if (s.flash) s.flash *= 0.9;
+      });
+
+      // 飞向银河的星星
+      if (flyStar) {
+        flyStar.progress += 0.018;
+        const p = Math.min(1, flyStar.progress);
+        const ease = 1 - Math.pow(1 - p, 3);
+        flyStar.x = W/2 + (flyStar.tx - W/2) * ease;
+        flyStar.y = (H - 120) + (flyStar.ty - (H - 120)) * ease;
+        flyStar.r = 6 - 2.5 * ease;
+
+        const glow = ctx.createRadialGradient(flyStar.x, flyStar.y, 0, flyStar.x, flyStar.y, 28);
+        glow.addColorStop(0, '#fde68acc');
+        glow.addColorStop(1, 'transparent');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(flyStar.x, flyStar.y, 28, 0, Math.PI*2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(flyStar.x, flyStar.y, flyStar.r, 0, Math.PI*2);
+        ctx.fillStyle = '#fde68a';
+        ctx.fill();
+
+        // 尾迹
+        ctx.beginPath();
+        ctx.moveTo(flyStar.x, flyStar.y);
+        ctx.lineTo(W/2, H - 120);
+        ctx.strokeStyle = 'rgba(253, 230, 138, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      requestAnimationFrame(draw);
+    }
+
+    // 初始化
+    initBgStars();
+    initGalaxyStars();
+    draw();
+
+    // 首次提示
+    setTimeout(() => showToast('写下心愿，化作星光汇入银河'), 600);
+  </script>
+</body>
+</html>
